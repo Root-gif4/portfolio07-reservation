@@ -1,0 +1,29 @@
+# PostgreSQL と Mailpit（このPCの中からだけ接続できる）
+#   Mailpit：アプリが送ったメールを受け取り、http://localhost:8026 で見られる見本のメールサーバー（外には送らない）
+name: portfolio07-reservation
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: rsv
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?.env に POSTGRES_PASSWORD を書いてください}
+      POSTGRES_DB: rsv
+    ports:
+      - "127.0.0.1:${DB_PORT:-55434}:5432"
+    volumes:
+      - rsv-db:/var/lib/postgresql/data
+      - ./backend/db-init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U rsv -d rsv"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+  mail:
+    image: axllent/mailpit:v1.27
+    ports:
+      - "127.0.0.1:8026:8025"
+      - "127.0.0.1:1026:1025"
+    restart: unless-stopped
+volumes:
+  rsv-db:
